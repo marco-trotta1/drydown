@@ -48,24 +48,36 @@ def sensors():
 
 def gauges():
     """Verification only. Each hour ends at the NOAA timestamp."""
-    totals = []
+    totals, hours = [], []
     for site, (station, *_) in STATIONS.items():
         hourly = []
         for year in (2025, 2026):
             path = Path("cache") / f"CRNH0203-{year}-{station}.txt"
             for row in map(str.split, path.read_text().splitlines()):
-                hourly.append([row[1] + row[2], float(row[12])])
-        values = pd.DataFrame(hourly, columns=["timestamp", "mm"])
+                moisture = float(row[28])
+                valid = 0 <= moisture <= 1 and float(row[33]) > 0
+                hourly.append(
+                    [row[1] + row[2], float(row[12]), round(moisture * 1000) if valid else np.nan]
+                )
+        values = pd.DataFrame(hourly, columns=["timestamp", "mm", "ticks"])
         values.index = pd.to_datetime(values.timestamp, format="%Y%m%d%H%M")
         times = pd.date_range(
             pd.Timestamp(TEST) + pd.Timedelta(hours=7),
             pd.Timestamp(END) + pd.Timedelta(hours=30),
             freq="h",
         )
+        covered = values.ticks.loc[times[0] - pd.Timedelta(hours=25) : times[-1]]
+        hours.append(covered.rename(site))
         rain = values.mm.where(values.mm >= 0).reindex(times)
         sums = rain.rolling(48).sum().iloc[47::24]
         for end, total in sums.items():
             totals.append([site, (end - pd.Timedelta(hours=48)).date(), total])
+    pd.concat(hours, axis=1).to_csv(
+        DATA / "hourly.csv.gz",
+        index_label="utc",
+        float_format="%.0f",
+        compression={"method": "gzip", "mtime": 0},
+    )
     pd.DataFrame(totals, columns=["site", "date", "observed_mm"]).to_csv(
         DATA / "gauges.csv", index=False, float_format="%.1f"
     )
@@ -168,7 +180,14 @@ def weather():
 
 
 def checksums():
-    paths = ["uscrn.csv", "gauges.csv", "gfs_soil.csv", "atmosphere.csv.gz", "runs.csv"]
+    paths = [
+        "hourly.csv.gz",
+        "uscrn.csv",
+        "gauges.csv",
+        "gfs_soil.csv",
+        "atmosphere.csv.gz",
+        "runs.csv",
+    ]
     return "".join(
         f"{hashlib.sha256((DATA / f).read_bytes()).hexdigest()}  data/{f}\n" for f in paths
     )

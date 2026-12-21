@@ -64,3 +64,11 @@ def test_invalid_exports_fail(cycle, tmp_path, defect):
     cycle.to_csv(path, index=False)
     with pytest.raises(ValueError):
         read(path)
+
+
+def test_flux_mistaken_for_accumulated_solar(cycle, tmp_path):
+    path = tmp_path / "wrong_units.csv"
+    cycle[SOLAR] = 750
+    cycle.to_csv(path, index=False)
+    with pytest.raises(ValueError, match="solar"):
+        read(path)

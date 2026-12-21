@@ -41,6 +41,9 @@ def summarize(frame, alerts, score):
     events = frame.event
     hits = events & alerts
     onset = events & (frame.drop1 <= 0)
+    flat = events & frame.drop1.eq(0)
+    wetter = events & frame.drop1.lt(0)
+    percentiles = score.groupby(frame.site).rank(pct=True)
     positive = frame[events]
     new_run = (positive.site != positive.site.shift()) | (positive.date.diff().dt.days != 1)
     runs = alerts.loc[positive.index].groupby(new_run.cumsum()).max()
@@ -51,9 +54,13 @@ def summarize(frame, alerts, score):
         "hits": hits.sum(),
         "recall": ratio(hits.sum(), events.sum()),
         "precision": ratio(hits.sum(), alerts.sum()),
-        "ap": average_precision_score(events, score) if events.sum() else np.nan,
+        "ap": average_precision_score(events, percentiles) if events.sum() else np.nan,
         "flat_or_wetter_events": onset.sum(),
         "flat_or_wetter_hits": (onset & alerts).sum(),
+        "flat_events": flat.sum(),
+        "flat_hits": (flat & alerts).sum(),
+        "wetter_events": wetter.sum(),
+        "wetter_hits": (wetter & alerts).sum(),
         "episodes": len(runs),
         "episodes_hit": runs.sum(),
     }

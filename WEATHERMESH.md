@@ -1,6 +1,7 @@
 # Score WeatherMesh-6 Global
 
 **No WindBorne data or credentials ship with Drydown.** The adapter accepts a station extract of the global ensemble mean.
+Treat WM-6 results as hindcasts. The adapter cannot certify historical availability or model training cutoffs.
 The public test with AIFS exercises the replacement path. The GFS soil experiment exercises both native layers.
 
 ## Request
@@ -31,6 +32,11 @@ The +6 row is optional without soil data. The first accumulation ends at +9. Do 
 Use downward solar energy. Direct beam and net flux describe different quantities.
 Use the mean of the native wind speed field. The speed of the mean wind vector can differ.
 
+Record the model version, last training date, input cutoff and delivery time for each cycle.
+A historical rerun can use observations or model weights that were unavailable at decision time.
+For an operational comparison, verify training ended before April 2025 and all required fields arrived by 06 UTC.
+Exclude unverified cycles from that comparison. Keep them only for a labeled hindcast analysis.
+
 ## Run
 
 ```sh
@@ -45,6 +51,12 @@ This measures transfer through a fixed downstream model. A provider-specific fit
 Use a corrected export or a reviewed mask. Remove affected cycles for both models through the shared date filter.
 Only then run the command with `--reviewed-precip` to add M3. The flag records your choice of inputs in the output columns.
 It cannot detect an unphysical storm. Keep the archive version and exclusion list with the private results.
+
+Check `private/wm6/feature_shift.csv` for scale changes before interpreting scores.
+The standard deviation ratio divides the replacement spread by the GFS spread across matched rows.
+An ensemble mean can smooth extremes. A unit error can change every tree split.
+Drydown rejects negative inputs for speed and energy, implausible temperatures and station solar peaks below 1 W/m².
+These checks cannot prove units. Confirm precipitation in mm, especially for exports that use metres.
 
 Read `private/wm6/recall.csv` for paired differences and intervals. Use `decisions.csv` to inspect changes by date.
 Each run overwrites these tables. Keep separate copies when the coverage changes.

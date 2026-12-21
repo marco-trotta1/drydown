@@ -60,6 +60,9 @@ def read(path, *, reviewed=False):
         raise ValueError("Use kelvin for temperature and dew point")
     if (intervals[[SOLAR, "wind_speed_10m"]] < 0).any().any():
         raise ValueError("Negative surface energy or speed")
+    # A station peak below 1 W/m² across full days suggests a flux export.
+    if (intervals.groupby("site")[SOLAR].max() < 10800).any():
+        raise ValueError("Check solar units. Supply three-hour energy in J/m²")
     intervals["lead_h"] = ((intervals.forecast_hour + 5) // 6) * 6
     intervals["temp_c"] = intervals.temperature_2m - 273.15
     intervals["dew_c"] = intervals.dewpoint_2m - 273.15

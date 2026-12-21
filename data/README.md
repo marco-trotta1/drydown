@@ -1,7 +1,7 @@
 # Snapshot and provenance
 
 The included extracts support offline evaluation. All dates use UTC.
-`SHA256SUMS` pins the five input files. The evaluator checks their bytes before fitting.
+`SHA256SUMS` pins the six input files. The evaluator checks their bytes before fitting.
 
 | File | Contents |
 |---|---|
@@ -9,6 +9,7 @@ The included extracts support offline evaluation. All dates use UTC.
 | `atmosphere.csv.gz` | Site, 00 UTC initialization date, end lead in hours, 2 m temperatures, 10 m speed, incident energy and precipitation |
 | `runs.csv` | Requested cycles, selected cells, product versions, snapshot IDs and coverage |
 | `gfs_soil.csv` | GFS total volumetric water at +6 and +54 hours in the 0–10 cm and 10–40 cm layers |
+| `hourly.csv.gz` | Verification only. Valid 5 cm moisture in thousandths of m³/m³, one column per station |
 | `gauges.csv` | Verification only. NOAA gauge totals over (06 UTC, +48 h], missing if one hourly value is absent |
 
 ## Sources and transformations

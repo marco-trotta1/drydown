@@ -109,7 +109,7 @@ def native_report(frame, soil, *, baseline, directory):
     report(matched, scores, [("Blend", baseline), ("L1", baseline), ("L2", baseline)], directory)
 
 
-def swap_report(frame, label, directory):
+def swap_report(frame, label, directory, *, gfs, replacement):
     columns = [f"{label}_M2", f"{label}_M3"]
     if columns[0] not in frame:
         raise ValueError(f"No matching dates for {label}")
@@ -117,6 +117,19 @@ def swap_report(frame, label, directory):
     matched = frame.dropna(subset=[k for k, _ in pairs])
     scores = matched[["M1", *[v for _, v in pairs], *[k for k, _ in pairs]]]
     report(matched, scores, pairs, directory)
+    # Compare input distributions on exactly the dates scored above.
+    index = pd.MultiIndex.from_frame(matched[KEY])
+    candidate = replacement.set_index(KEY).loc[index]
+    reference = gfs.set_index(KEY).loc[index, candidate.columns]
+    shift = pd.DataFrame(
+        {
+            "gfs_mean": reference.mean(),
+            "replacement_mean": candidate.mean(),
+            "mean_delta": (candidate - reference).mean(),
+            "sd_ratio": candidate.std() / reference.std().replace(0, float("nan")),
+        }
+    )
+    shift.to_csv(directory / "feature_shift.csv", index_label="feature", float_format="%.8g")
     return matched
 
 
@@ -136,8 +149,30 @@ def primary(frame, directory):
     print(f"Expected hits with uniform random allocation: {expected:.2f}")
 
 
-def audit_rain(gfs):
+def sensor_timing(series, start, q90):
+    before = series.reindex(pd.date_range(end=start, periods=25, freq="h"))
+    after = series.reindex(pd.date_range(start, periods=49, freq="h"))
+    at_peak = before.iloc[-1] >= before.max() if before.notna().all() else None
+    if after.isna().any():
+        return at_peak, None
+    crossed = (after.iloc[0] - after) > max(0, q90)
+    if not crossed.iloc[-1]:
+        raise ValueError("Hourly endpoint disagrees with the daily label")
+    return at_peak, int(crossed.argmax())
+
+
+def audit_observations(gfs):
     ledger = pd.read_csv(RESULTS / "decisions.csv", parse_dates=["date"])
+    hourly = pd.read_csv(DATA / "hourly.csv.gz", index_col="utc", parse_dates=["utc"])
+    events = ledger.loc[
+        ledger.event, KEY + ["q90", "drop1", "M1_alert", "M2_alert", "M3_alert"]
+    ].copy()
+    timing = [
+        sensor_timing(hourly[r.site], r.date + pd.Timedelta(hours=6), r.q90)
+        for r in events.itertuples()
+    ]
+    events["at_24h_peak"], events["first_crossing_h"] = zip(*timing, strict=True)
+    events.to_csv(RESULTS / "timing.csv", index=False, float_format="%.9g")
     changed = ledger[ledger.M2_alert != ledger.M3_alert]
     gauges = pd.read_csv(DATA / "gauges.csv", parse_dates=["date"])
     audit = changed.merge(gfs[KEY + ["rain"]], on=KEY, validate="one_to_one").merge(
@@ -164,7 +199,7 @@ def run(*, wm_path=None, reviewed=False):
         weather, soil = read(wm_path, reviewed=reviewed)
         frame, _, _ = score_folds(base, {"WM6": weather})
         directory = Path("private/wm6")
-        matched = swap_report(frame, "WM6", directory)
+        matched = swap_report(frame, "WM6", directory, gfs=gfs, replacement=weather)
         if soil is not None:
             native_report(matched, soil, baseline="WM6_M2", directory=directory / "soil")
         return
@@ -181,8 +216,8 @@ def run(*, wm_path=None, reviewed=False):
         audit[name] = pd.MultiIndex.from_frame(audit[KEY]).isin(pd.MultiIndex.from_frame(data[KEY]))
     audit.to_csv(RESULTS / "coverage.csv", index=False)
     primary(frame, RESULTS)
-    audit_rain(gfs)
-    swap_report(frame, "AIFS", RESULTS / "aifs")
+    audit_observations(gfs)
+    swap_report(frame, "AIFS", RESULTS / "aifs", gfs=gfs, replacement=aifs)
     soil = native(pd.read_csv(DATA / "gfs_soil.csv", parse_dates=["date"]))
     native_report(frame, soil, baseline="M2", directory=RESULTS / "soil")
 

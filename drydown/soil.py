@@ -68,6 +68,14 @@ def extract(day, lead):
                 or int(tags["GRIB_FORECAST_SECONDS"]) != lead * 3600
             ):
                 raise ValueError(f"Unexpected GRIB metadata in {path}")
+            for lon, lat in points:
+                x, y = grid.xy(*grid.index(lon, lat))
+                if not (
+                    grid.bounds.left <= lon < grid.bounds.right
+                    and grid.bounds.bottom <= lat < grid.bounds.top
+                    and max(abs(x - lon), abs(y - lat)) <= 0.125
+                ):
+                    raise ValueError(f"Invalid nearest soil cell in {path}")
             values[layer] = [float(x[0]) for x in grid.sample(points)]
     return values
 

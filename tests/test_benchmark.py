@@ -134,9 +134,44 @@ def test_swapping_forecasts_keeps_gfs_scores_and_budget_on_common_rows(tmp_path)
     with threadpool_limits(limits=1):
         frame, _, _ = score_folds(rows, {"SAME": alt})
     assert frame[["M1", "M2", "M3"]].notna().all().all()
-    matched = swap_report(frame, "SAME", tmp_path)
+    matched = swap_report(frame, "SAME", tmp_path, gfs=alt, replacement=alt)
+    shift = pd.read_csv(tmp_path / "feature_shift.csv")
+    np.testing.assert_allclose(shift.mean_delta, 0, atol=1e-12)
+    np.testing.assert_allclose(shift.sd_ratio, 1, atol=1e-12)
     assert len(matched) == len(alt)
     for name in ("M2", "M3"):
         np.testing.assert_array_equal(matched[name], matched[f"SAME_{name}"])
     results = pd.read_csv(tmp_path / "recall.csv")
-    assert results.loc[results.reference != "absolute", "gained"].sum() == 0
+    paired = results.loc[results.reference != "absolute"]
+    assert paired.gained.sum() == 0
+    np.testing.assert_allclose(paired[["low", "estimate", "high"]], 0, atol=1e-12)
+
+
+def test_ap_is_invariant_to_station_score_scale():
+    frame = pd.DataFrame(
+        {
+            "site": ["AZ", "AZ", "OH", "OH"],
+            "date": pd.date_range("2025-04-01", periods=4),
+            "event": [True, False, True, False],
+            "drop1": [-1, 1, 0, 1],
+        }
+    )
+    alerts = pd.Series([True, False, False, True])
+    base = summarize(frame, alerts, pd.Series([4, 3, 4, 3]))
+    shifted = summarize(frame, alerts, pd.Series([2, 1.5, 4, 3]))
+    assert shifted["ap"] == pytest.approx(base["ap"])
+    assert (base["flat_events"], base["wetter_events"]) == (1, 1)
+    assert (base["flat_hits"], base["wetter_hits"]) == (0, 1)
+
+
+def test_hourly_crossing_is_strict_and_requires_complete_data():
+    from drydown.evaluate import sensor_timing
+
+    start = pd.Timestamp("2025-06-01T06:00")
+    hours = pd.date_range(start - pd.Timedelta(hours=24), periods=73, freq="h")
+    ticks = pd.Series([100] * 25 + [90] * 8 + [89] * 40, index=hours)
+    assert sensor_timing(ticks, start, 10) == (True, 9)
+    ticks.iloc[12] = 101
+    assert sensor_timing(ticks, start, 10) == (False, 9)
+    assert sensor_timing(ticks.drop(hours[12]), start, 10) == (None, 9)
+    assert sensor_timing(ticks.drop(hours[36]), start, 10) == (False, None)
