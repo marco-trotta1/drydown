@@ -137,7 +137,7 @@ def headline():
     fig.text(
         0.045,
         0.843,
-        f"Weather changes recall by {100 * (full.recall - base.recall):+.1f} percentage points",
+        f"Weather forecasts add {int(full.hits - base.hits):,} detections at the same budget",
         size=21,
         weight="bold",
     )
@@ -181,7 +181,7 @@ def headline():
     fig.text(
         0.045,
         0.039,
-        "Larger points indicate more changed hits in absolute terms. Each test site lies outside its training region.",
+        "Point area reflects the absolute difference in hits. Each test site lies outside its training region.",
         size=9,
         color=SLATE,
     )
@@ -237,7 +237,7 @@ def depths():
             ax.text(
                 col,
                 row,
-                f"{value:+.1f}",
+                f"{value:+.1f}" if abs(value) >= 0.05 else "0.0",
                 ha="center",
                 va="center",
                 size=9,

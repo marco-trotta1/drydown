@@ -24,3 +24,15 @@ def test_mixture_averages_probabilities_not_weather():
     separate = [predict(nets, x, w, threshold, x[:, 0]).drop for w in weather.transpose(1, 0, 2, 3)]
     np.testing.assert_allclose(mixture.drop, np.mean(separate, axis=0), atol=1e-6)
     assert np.isnan(mixture.drop[:, 3:]).all()
+
+
+def test_repeat_identical_members_preserves_probabilities():
+    torch.manual_seed(45)
+    nets = [Column(73, "residual")]
+    rng = np.random.default_rng(109)
+    x = rng.random((16, 73)).astype("f4")
+    w = rng.random((16, 4, 2)).astype("f4")
+    cutoff = x[:, :6]
+    p = predict(nets, x, w, cutoff, x[:, 2])
+    m = predict(nets, x, np.repeat(w[:, None], 31, axis=1), cutoff, x[:, 2])
+    np.testing.assert_allclose(p.drop, m.drop, atol=1e-6)

@@ -1,66 +1,71 @@
 # Drydown
 
-**Can a weather forecast flag rapid soil drying before a probe shows it?**
+**Can a weather forecast warn about rapid soil drying before a probe shows it?**
 
-At five NOAA stations, adding GFS forecasts to sensor history raised detections from **58 to 71 of 113** rapid declines.
-Each model issued 183 warnings. A simple rule that flagged the wettest soils caught **62**.
+Weather helped identify **420 more rapid declines** at the same alert budget across 111 NOAA stations.
+The evidence for advance warning is weaker. When the probe was at a 24-hour high, the gain fell to **three of 862 events**.
 
-Evidence for early warning is thinner. Only 10 events began at a 24-hour moisture high.
-The full model caught eight and soil history caught seven.
+[Read the eight-page paper](paper/drydown.pdf) · [Inspect the decisions](results/national/ledger.csv.gz) · [Run WeatherMesh-6](WEATHERMESH.md) · [Reproduce](REPRODUCE.md)
 
-![Recall at a fixed alert budget and gains and losses by station](results/drydown.png)
+![Detection rates at a fixed alert budget and the change in hits at each station](results/national/national.png)
 
-[Vector figure](results/drydown.pdf) · [Decision ledger](results/decisions.csv) · [WeatherMesh-6 adapter](WEATHERMESH.md) · [Evaluation plan](PROTOCOL.md)
+## The test
 
-## The experiment
+At Irrigant, persistence beat six models on average error across 8,525 forecasts. Some models reduced the worst misses.
+That prompted a different question. With only one warning per ten days, which events could a forecast help catch?
 
-At Irrigant, persistence beat six models on average error across 8,525 forecasts. Some models reduced the largest misses.
-That motivated a separate question. Which days merit a warning?
+I used 228,620 station days in 41 states. A rapid decline exceeds the station’s seasonal 90th percentile of 48-hour decreases at 5 cm.
+The [evaluation plan](NATIONAL.md) fixes the reference years, time splits, longitude bands and primary comparison before fitting.
+Each fold excludes a region from training and validation. All test dates fall in 2020–2022.
 
-An event is a 48-hour moisture decline at 5 cm above the station's seasonal 90th percentile from 2016–2021.
-I trained gradient-boosted trees on four stations and tested the fifth on future dates, rotating through all five.
-The [test year](results/coverage.csv) covered April 2025 through March 2026.
+| Model | Hits out of 8,390 | Recall | Brier score ↓ |
+|---|---:|---:|---:|
+| Previous daily decline | 2,091 | 24.9% | |
+| Local wetness rank | 3,619 | 43.1% | |
+| Boosted trees with soil history | 4,272 | 50.9% | 0.0577 |
+| **Same trees with HRES temperature and rain** | **4,692** | **55.9%** | **0.0531** |
+| Neural residual with weather | 4,201 | 50.1% | 0.0654 |
+| Neural water balance with weather | 4,167 | 49.7% | 0.0664 |
 
-| Ranking rule | Hits | Recall | Precision | Episodes caught |
-|---|---:|---:|---:|---:|
-| Previous day's decline | 37 | 32.7% | 20.2% | 23/63 |
-| Local wetness percentile | 62 | 54.9% | 33.9% | 37/63 |
-| M1 · Soil history, trends and season | 58 | 51.3% | 31.7% | 37/63 |
-| M2 · M1 plus temperature, dew point, wind and sunlight | 64 | 56.6% | 35.0% | 39/63 |
-| M3 · M2 plus precipitation | 71 | 62.8% | 38.8% | 44/63 |
+Each model issued 9,480 warnings. Weather gained 849 hits and lost 429.
+The [paired gain](results/national/decline_pairs.csv) was **5.0 percentage points**, with a 95% station interval of 4.1 to 5.9 points.
+Resampling calendar months gave 3.6 to 6.4 points.
+The budget ranks each station-year in hindsight. [Fixed cutoffs](results/national/issuance.csv) trained on 2019 scores produced different alert counts.
 
-I ranked all eligible days per station and allowed one warning per ten days, rounded. Consecutive positive starts form one episode.
-This budget requires hindsight. An [online rule](results/online.csv) caught 63 events with 216 warnings for M3 and 61 with 252 for M1.
+## What changed the decisions?
 
-## What held up
+- **Rain mattered most.** [Adding rain alone](results/national/followup.csv) gained 381 hits. Temperature alone gained 125. The effects overlap.
+  A [simple rule](results/national/priority.csv) that prioritized forecasts below 1 mm of rain made the wetness baseline worse.
+- **Threshold lead differs from onset.** Among 4,385 hits with complete hourly traces, the [median lead](results/national/timing.csv) to threshold crossing was 27 hours.
+  Drying could already have started. At a stable 24-hour high, the weather trees caught none of just 22 events.
+- **The physical model lost.** The [five-layer network](national/model.py) conserves water in its storage update.
+  It reduced [surface error](results/national/continuous.csv) against persistence but lost to the trees on event recall.
+  The [depth figure](results/national/depths.pdf) and [reliability curves](results/national/diagnostics.pdf) show where it struggled.
 
-- **The baseline matters.** M3 gained 11.5 percentage points over M1. The [paired 95% interval](results/recall.csv) was +0.9 to +22.0 points with fixed alerts.
-  [Reselecting alerts](results/sensitivity.csv) in each resample gave −1.9 to +17.7 points.
-  Against wetness, M3 gained 8.0 points (0.0 to +17.0). [Oregon](results/leave_one_out.csv) supplied five of the nine extra hits.
-- **Rain changed the false alarms.** [Gauges](results/rain_changes.csv) recorded at least 1 mm for 19 of 33 false alarms unique to M2.
-  They did so for 7 of 26 unique to M3. The contribution of rain alone remains uncertain.
-- **Wetting often came first.** Of 52 events without a prior daily decline, 51 followed wetting.
-  M3's 71 hits preceded the [threshold crossing](results/timing.csv) by a median of 29 hours. Drying could already have started.
+## What would WeatherMesh change?
 
-## Swap the forecast
+In a [follow-up](results/national/followup.csv), I froze the weather trees and swapped forecasts on the same 29,983 station days in 2022.
+On 28,929 days with complete gauges, WeatherNext 2 reduced [rain MAE](results/national/transfer.csv) from 3.36 to 3.17 mm against HRES.
+The 95% station interval for the reduction was 0.14 to 0.24 mm.
+It gained 72 detections and lost 68. The recall difference was +0.15 points, with a 95% interval of −0.49 to +0.88.
+The repository also compares GraphCast, GenCast, GFS and 31 GEFS members on their respective matched dates.
+The AI forecasts are retrospective.
 
-I froze the classifiers and replaced GFS with [ECMWF AIFS Single](results/aifs/recall.csv) on the same 1,815 station days.
-M2 caught 68 events instead of 64. M3 caught 71 with either provider, gaining three and losing three.
-Blending GFS [surface soil forecasts](results/soil/metrics.csv) with M2 reduced hits from 64 to 57.
+**WeatherMesh-6 remains unscored.** Its [historical window](https://api.windbornesystems.com/models/about-our-models/weathermesh-6/) starts in April 2025.
+The [five-site pilot](PILOT.md) covers that window. Adding GFS temperature, dew point, wind, solar radiation and rain raised hits from 58 to 71 of 113.
+AIFS Single also caught 71. The [adapter](WEATHERMESH.md) tests atmospheric swaps and both native soil layers.
+It excludes historical WeatherMesh precipitation until the user reviews WindBorne’s documented artifacts.
 
-**WeatherMesh-6 remains unscored.** The [adapter](WEATHERMESH.md) accepts WM-6 Global ensemble means and tests both native soil layers.
-It excludes historical precipitation by default because [WindBorne reports artifacts](https://api.windbornesystems.com/models/about-our-models/weathermesh-6/).
+## Run locally
 
-## Reproduce
-
-Install [uv](https://docs.astral.sh/uv/). Run these commands from the repository root.
+Install [uv](https://docs.astral.sh/uv/). The repository includes [checksummed data](data/national/README.md), model weights and training logs.
 
 ```sh
-make reproduce
 make test
+make reproduce
 ```
 
-The repository includes [checksummed data and rebuild instructions](data/README.md). After dependency installation, evaluation runs offline.
+Use `make pilot` for the original experiment. See [the reproduction guide](REPRODUCE.md) for refits and raw data retrieval.
 
-I assumed the 00 UTC forecast and current sensor reading were available by 06 UTC. I could not verify historical delivery times.
-Five probes and one year cannot establish farm impact. Drainage, temperature effects and grid mismatch can affect the result.
+These results describe instrumented stations with local history. A shallow decline can reflect drainage after rain.
+No experiment here establishes crop stress, irrigation savings or historical delivery latency.

@@ -74,6 +74,11 @@ def matched(panel, idx, events, group, forecasts, kind):
         raw = forcing.mean(1) if forcing.ndim == 4 else forcing
         rain = raw[:, :, 0].sum(1) - truth[:, :, 0].sum(1)
         temp = raw[:, :, 1].mean(1) - truth[:, :, 1].mean(1)
+        if name == "hres":
+            base_error = np.abs(rain)
+        complete = np.isfinite(rain)
+        rain_gain = base_error[complete] - np.abs(rain[complete])
+        low, high = interval(rain_gain, np.ones(len(rain_gain)), site[complete])
         info = {
             "group": group,
             "model": kind,
@@ -87,6 +92,9 @@ def matched(panel, idx, events, group, forecasts, kind):
                 **info,
                 reference="hres",
                 rain_n=np.isfinite(rain).sum(),
+                rain_gain=rain_gain.mean(),
+                rain_lower=low,
+                rain_upper=high,
                 temp_n=np.isfinite(temp).sum(),
                 rain_mae=np.nanmean(np.abs(rain)),
                 temp_mae=np.nanmean(np.abs(temp)),

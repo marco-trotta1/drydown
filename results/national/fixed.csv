@@ -1,0 +1,3 @@
+model,alert_rate,days,events,warnings,hits,recall,precision,brier
+history,0.070093903,94459,8390,6621,3666,0.43694875,0.5536928,
+weather,0.077652738,94459,8390,7335,4314,0.51418355,0.58813906,
