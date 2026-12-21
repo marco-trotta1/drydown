@@ -74,3 +74,14 @@ These intervals condition on the sites, fitted models and selected warnings.
   This tests incremental value without fitting on the WM-6 test year.
 
 All secondary analyses are exploratory. A daily hit need not imply a new drying episode, plant stress or economic value.
+
+## Additional checks fixed during data collection
+
+Before inspecting scores, we add three checks.
+
+1. Rank by current wetness within the historical station and season. This checks whether drainage after wetting explains most of the skill.
+2. Run the native soil experiment on GFS layers 0 to 10 cm and 10 to 40 cm.
+   Use the same rank blend as the WM-6 experiment. Compare both blends with their own M2.
+3. Audit changed alerts between M2 and M3 against NOAA gauge totals. Use at least 1 mm as the wet-window definition.
+   Require all 48 hourly totals. Keep gauge observations outside the training and scoring pipeline.
+   Changing the feature set changes the fitted trees. These counts describe associations and cannot identify a causal effect.
