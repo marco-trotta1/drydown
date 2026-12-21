@@ -1,0 +1,27 @@
+[project]
+name = "drydown"
+version = "0.1.0"
+description = "Verification of 48-hour soil drying forecasts against NOAA stations"
+requires-python = ">=3.11,<3.15"
+dependencies = [
+    "matplotlib==3.11.0",
+    "numpy==2.4.3",
+    "pandas==2.3.3",
+    "requests==2.32.5",
+    "scikit-learn==1.8.0",
+    "threadpoolctl==3.6.0",
+]
+
+[project.optional-dependencies]
+rebuild = [
+    "rasterio>=1.4,<2",
+]
+
+[dependency-groups]
+dev = ["pytest==8.4.2", "ruff>=0.12"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
