@@ -2,7 +2,7 @@
 name = "drydown"
 version = "0.1.0"
 description = "Verification of 48-hour soil drying forecasts against NOAA stations"
-requires-python = ">=3.11,<3.15"
+requires-python = ">=3.12,<3.15"
 dependencies = [
     "matplotlib==3.11.0",
     "numpy==2.4.3",
@@ -15,6 +15,8 @@ dependencies = [
 [project.optional-dependencies]
 rebuild = [
     "rasterio>=1.4,<2",
+    "icechunk==2.5.0",
+    "zarr==3.4.2",
 ]
 
 [dependency-groups]
@@ -25,3 +27,4 @@ line-length = 100
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]

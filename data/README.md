@@ -30,16 +30,24 @@ The forecast extracts include modified data under [CC BY 4.0](https://creativeco
 
 ## Rebuild from the archives
 
-Run these commands from the repository root. The first two commands require internet access.
+Run these commands from the repository root. The first three commands require internet access.
 They cache the responses locally. To resume a download, repeat its command.
 Archive revisions can change the snapshot. Compare the new checksums and coverage with the committed files.
 
 ```sh
 uv run --frozen python -m drydown.archive
+uv run --frozen --extra rebuild python -m drydown.bulk
 uv run --frozen --extra rebuild python -m drydown.soil
 uv run --frozen python -m drydown.prepare
 git diff -- data/SHA256SUMS
 ```
+
+The point API limits hourly and daily requests. The downloader waits for the server's retry interval.
+The snapshot uses point queries for GFS and the first 182 AIFS dates.
+The last 183 AIFS dates use [direct access](https://dynamical.org/api/direct-access/) to the same Icechunk snapshot.
+On the 1 April 2025 overlap cycle, all six fields matched across five stations and ten leads, including missing values.
+The rebuild uses the pinned bulk store for all AIFS dates. This downloads spatial chunks and can transfer several gigabytes.
+Use the included inputs for routine work. The optional `--include-aifs` flag uses point queries for both models instead.
 
 The station files cover 2016 through 2026. A station can start later or have missing readings.
 The snapshot ends on 2 April 2026. This provides the last verification endpoint.

@@ -96,3 +96,12 @@ For each positive start, require all 25 hourly readings from −24 through 0 to 
 Count ties as maxima at the sensor's reported precision. A recent wetting pulse can still explain such an event.
 For complete future windows, report the first hour when the decline from the starting reading strictly exceeds the same threshold.
 This measures lead to a threshold crossing. It cannot determine when drying begins, or when a separate sensor algorithm would alert.
+
+## Sensitivity analyses added after inspection
+
+The wetness rule outscored M1. Compare M3 with wetness and omit each station from the pooled test in turn.
+Keep the trained folds fixed. Use the original paired interval for these additional contrasts.
+Repeat the interval calculation with 7-, 14- and 28-day blocks.
+Compare fixed alerts with a new selection on each sampled calendar. Keep the original scores and break ties by original date.
+Repeat dates with their bootstrap multiplicity. Apply each station's quota to its resampled count.
+These checks are exploratory. They do not change the original contrast, model fits or primary result.

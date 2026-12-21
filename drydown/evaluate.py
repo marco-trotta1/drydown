@@ -21,6 +21,7 @@ from .features import (
 )
 from .metrics import SEED, online, report, summarize
 from .prepare import checksums
+from .sensitivity import sensitivity
 
 RESULTS = Path("results")
 
@@ -135,15 +136,9 @@ def swap_report(frame, label, directory, *, gfs, replacement):
 
 def primary(frame, directory):
     pairs = [("M3", "M1"), ("M2", "M1"), ("M3", "M2"), ("M1", "Trend"), ("M1", "Wetness")]
-    decisions = report(frame, frame[["Trend", "Wetness", "M1", "M2", "M3"]], pairs, directory)
-    rows = []
-    for site in STATIONS:
-        events = frame.event & frame.site.ne(site)
-        delta = (events & decisions.M3).sum() - (events & decisions.M1).sum()
-        rows.append([site, events.sum(), delta, delta / events.sum()])
-    pd.DataFrame(rows, columns=["omit", "events", "net_hits", "recall_delta"]).to_csv(
-        directory / "leave_one_out.csv", index=False
-    )
+    pairs.append(("M3", "Wetness"))
+    report(frame, frame[["Trend", "Wetness", "M1", "M2", "M3"]], pairs, directory)
+    sensitivity(pd.read_csv(directory / "decisions.csv", parse_dates=["date"]), directory)
     by_site = frame.groupby("site").event.agg(["size", "sum"])
     expected = ((by_site["size"] + 5) // 10 * by_site["sum"] / by_site["size"]).sum()
     print(f"Expected hits with uniform random allocation: {expected:.2f}")

@@ -1,5 +1,6 @@
 """Download public forecasts for the five stations. Resume from local batches."""
 
+import argparse
 import json
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -111,7 +112,12 @@ def observations():
 
 if __name__ == "__main__":
     CACHE.mkdir(exist_ok=True)
-    jobs = list(batches())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--include-aifs", action="store_true", help="Use the point API for AIFS too"
+    )
+    args = parser.parse_args()
+    jobs = [b for b in batches() if args.include_aifs or b[0] == "gfs"]
     with ThreadPoolExecutor(max_workers=3) as pool:
         for n, _ in enumerate(pool.map(download, jobs), 1):
             if n % 10 == 0:

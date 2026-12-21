@@ -175,3 +175,23 @@ def test_hourly_crossing_is_strict_and_requires_complete_data():
     assert sensor_timing(ticks, start, 10) == (False, 9)
     assert sensor_timing(ticks.drop(hours[12]), start, 10) == (None, 9)
     assert sensor_timing(ticks.drop(hours[36]), start, 10) == (False, None)
+
+
+def test_weighted_budget_matches_literal_resampling():
+    from drydown.sensitivity import reselect
+
+    rng = np.random.default_rng(42)
+    frame = pd.DataFrame(
+        {
+            "date": pd.date_range(CUTOFF, periods=45),
+            "site": ["OH", "SC", "OH"] * 15,
+            "M1_score": rng.integers(0, 5, size=45),
+            "event": rng.random(45) < 0.3,
+        }
+    )
+    weights = rng.integers(0, 4, size=(30, 45))
+    expected = []
+    for w in weights:
+        sampled = frame.loc[frame.index.repeat(w)].reset_index(drop=True)
+        expected.append((sampled.event & select(sampled.M1_score, sampled.site)).sum())
+    np.testing.assert_array_equal(reselect(frame, "M1", weights), expected)
