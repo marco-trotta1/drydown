@@ -73,3 +73,9 @@ For a threshold of q ticks, the neural CDF uses the initial value minus (floor(q
 This accounts for the strict comparison on the discrete probe scale.
 Use a temperature endpoint control for GenCast. Also evaluate the neural models on the pilot calendar without refitting.
 These checks are exploratory. The primary question and partitions stay fixed.
+
+For a verification-only timing audit, use the first hourly crossing of the event threshold.
+Also measure the first of two consecutive readings at least three ticks below the decision value.
+Require complete future hours for these timing summaries.
+Define a stable high as the 24-hour maximum with a total range of at most three ticks.
+The three-tick rule is an exploratory sensitivity check. It does not measure the probe error.

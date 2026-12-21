@@ -268,3 +268,6 @@ if __name__ == "__main__":
     Path("cache").mkdir(exist_ok=True)
     with threadpool_limits(1):
         run(build())
+        from .timing import run as audit_timing
+
+        audit_timing(OUT)

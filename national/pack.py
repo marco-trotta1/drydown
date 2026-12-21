@@ -10,6 +10,7 @@ import pandas as pd
 DATA = Path("data/national")
 HOURS = pd.date_range("2012-01-01", "2023-01-01", freq="h", inclusive="left")
 CLOCK = HOURS[::12]
+ORIGIN = pd.Timestamp("2019-12-31 12:00")
 LEADS = np.array([12, 24, 48, 72, 120, 168])
 SEASON = (CLOCK.month.to_numpy() % 12) // 3
 REFERENCE = CLOCK.year < 2016
@@ -41,6 +42,7 @@ def hourly(paths):
     mean = (t + t.shift(6)) / 2
     peak = pd.Series(v[:, 0]).rolling(25).max()
     return (wban, lon, lat), {
+        "trace": v[HOURS >= ORIGIN, 0],
         "vwc": v[::12],
         "rain": rain.values[::12],
         "temp": mean.values[::12],
