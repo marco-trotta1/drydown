@@ -85,3 +85,14 @@ Before inspecting scores, we add three checks.
 3. Audit changed alerts between M2 and M3 against NOAA gauge totals. Use at least 1 mm as the wet-window definition.
    Require all 48 hourly totals. Keep gauge observations outside the training and scoring pipeline.
    Changing the feature set changes the fitted trees. These counts describe associations and cannot identify a causal effect.
+
+## Review checks before scoring
+
+Average precision uses within-station percentile ranks before pooling. A change in the score scale of one fold cannot change the pooled ranking.
+Separate flat readings from wetting in the prior-day check. Measure changes in input distributions on matched provider dates.
+
+The stricter timing check uses the hourly record only after scoring.
+For each positive start, require all 25 hourly readings from −24 through 0 to test for a current 24-hour maximum.
+Count ties as maxima at the sensor's reported precision. A recent wetting pulse can still explain such an event.
+For complete future windows, report the first hour when the decline from the starting reading strictly exceeds the same threshold.
+This measures lead to a threshold crossing. It cannot determine when drying begins, or when a separate sensor algorithm would alert.
