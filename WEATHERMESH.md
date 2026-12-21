@@ -69,3 +69,28 @@ If soil fields are present, `private/wm6/soil/` also reports the following score
 Check the counts before comparing results. A missing day can change the ranking cutoff.
 Do not compare a partial WM-6 run with the full-year headline.
 Use `uv run --frozen pytest -q tests/test_weathermesh.py` to check the interface without credentials.
+
+## Additional comparisons
+
+Use the same export for two further tests. Keep the precipitation flag consistent across all commands.
+
+```sh
+uv run --frozen --extra national python -m national.attribution --wm6 private/mean.csv
+uv run --frozen --extra national python -m national.external --wm6 private/mean.csv
+```
+
+The first command changes one group of fields at a time in the frozen pilot trees.
+It evaluates all 16 combinations for M2 or 32 combinations for M3 after precipitation review.
+Each combination receives the same stations, dates and warning count.
+`private/wm6/attribution.csv` reports the average marginal change across every replacement order.
+Contributions sum to the overall difference in hits and Brier score.
+A hybrid forecast can contain inconsistent fields. These contributions describe the scoring function. They do not establish a physical cause.
+
+The second command uses the national neural models with no further training.
+It selects the model that excludes the longitude band of each pilot station.
+It evaluates the five pilot stations on the same 06 UTC decisions as the trees.
+This changes both the forecast clock and the spatial resolution from training.
+Read `private/wm6/external.csv` and `private/wm6/external_scores.csv`.
+By default, the adapter combines WeatherMesh temperature with GFS precipitation.
+Add `--reviewed-precip` only after review to replace both fields.
+An ensemble mean cannot recover member trajectories. The separate GEFS test assesses this choice using real members.

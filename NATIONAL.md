@@ -60,3 +60,16 @@ Do not rank providers across different dates. Keep the five-site GFS and AIFS co
 The WeatherMesh experiment requires an authorized export. No proxy counts as a WeatherMesh score.
 
 All analyses except the primary contrast are exploratory. Keep unfavorable results.
+
+## Audit changes before fitting
+
+An adversarial review identified a verification issue with the alert budget.
+The primary result ranks verified days, as in the pilot. A second ranking spends alerts even when the future reading fails.
+Report both rankings and the 2019 cutoff on all eligible opportunities.
+A missing prior reading gives the trend baseline a zero change.
+
+Give both tree classifiers the local decline threshold as a predictor.
+For a threshold of q ticks, the neural CDF uses the initial value minus (floor(q) + 0.5) ticks.
+This accounts for the strict comparison on the discrete probe scale.
+Use a temperature endpoint control for GenCast. Also evaluate the neural models on the pilot calendar without refitting.
+These checks are exploratory. The primary question and partitions stay fixed.

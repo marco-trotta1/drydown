@@ -1,0 +1,6 @@
+variable,hits_change,brier_change
+temperature,0,-1.9521547e-06
+dew_point,-0.083333333,-4.9691509e-05
+wind,-1.0833333,-0.00010679929
+solar,0.41666667,0.00025985728
+rain,0.75,2.483113e-05

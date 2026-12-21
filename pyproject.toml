@@ -13,6 +13,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+national = ["torch==2.13.0", "reportlab>=4.3,<5"]
 rebuild = [
     "rasterio>=1.4,<2",
     "icechunk==2.5.0",

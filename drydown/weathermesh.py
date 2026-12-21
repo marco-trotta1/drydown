@@ -27,7 +27,7 @@ def template():
     return out
 
 
-def read(path, *, reviewed=False):
+def extract(path, *, reviewed=False):
     x = pd.read_csv(path)
     required = IDENTITY + FIELDS + ([RAIN] if reviewed else [])
     if x.empty or not set(required).issubset(x):
@@ -82,9 +82,8 @@ def read(path, *, reviewed=False):
         )
         .reset_index()
     )
-    weather = aggregate(six)
     if not reviewed:
-        weather = weather.drop(columns="rain")
+        six = six.drop(columns="rain_mm")
     soil = None
     if set(SOIL).intersection(x) and x[x.columns.intersection(SOIL)].notna().any().any():
         endpoints = x[x.forecast_hour.isin([6, 54])]
@@ -98,7 +97,14 @@ def read(path, *, reviewed=False):
                 columns={"forecast_hour": "lead_h", SOIL[0]: "layer1", SOIL[1]: "layer2"}
             )
         )
-    return weather, soil
+    return six, soil
+
+
+def read(path, *, reviewed=False):
+    six, soil = extract(path, reviewed=reviewed)
+    if reviewed:
+        return aggregate(six), soil
+    return aggregate(six.assign(rain_mm=0)).drop(columns="rain"), soil
 
 
 if __name__ == "__main__":
